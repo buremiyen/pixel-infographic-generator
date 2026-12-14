@@ -1,0 +1,564 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Desen Doldurucu — SVG'yi yüzdelerle sembol desenine çevir</title>
+<style>
+:root{--bg:#0b0b0b;--panel:#131313;--line:#2a2a2a;--tx:#f4f4f0;--mut:#8f8f88;--acc:#FFE14D}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--tx);font:12.5px/1.45 "JetBrains Mono",Consolas,"Courier New",monospace;display:grid;grid-template-columns:410px 1fr}
+aside{background:var(--panel);border-right:1px solid var(--line);overflow:auto;padding:20px 18px 40px}
+main{overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px;gap:14px;min-height:0}
+h1{font:900 20px/1.05 system-ui,"Segoe UI",sans-serif;letter-spacing:.01em;margin:0}
+.sub{color:var(--mut);margin:6px 0 18px}
+section{border-top:1px solid var(--line);padding:14px 0 6px}
+h2{font-size:11px;letter-spacing:.14em;color:var(--acc);margin:0 0 10px;font-weight:700}
+label.row{display:grid;grid-template-columns:118px 1fr 44px;align-items:center;gap:8px;margin:7px 0}
+label.row span:last-child{text-align:right;color:var(--mut)}
+input[type=range]{width:100%;accent-color:var(--acc)}
+select,input[type=text],input[type=number]{background:#0c0c0c;color:var(--tx);border:1px solid var(--line);border-radius:4px;padding:5px 6px;font:inherit;width:100%}
+input[type=color]{width:30px;height:28px;padding:0;border:1px solid var(--line);border-radius:4px;background:none;cursor:pointer}
+button{background:#1d1d1d;color:var(--tx);border:1px solid #3a3a3a;border-radius:4px;padding:7px 10px;font:inherit;cursor:pointer}
+button:hover{border-color:var(--acc)}
+button.pri{background:var(--acc);color:#111;border-color:var(--acc);font-weight:700}
+.drop{border:1.5px dashed #444;border-radius:6px;padding:16px;text-align:center;color:var(--mut);cursor:pointer;transition:.15s}
+.drop.on,.drop:hover{border-color:var(--acc);color:var(--tx)}
+.drop b{color:var(--tx)}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.cat{display:grid;grid-template-columns:24px 1fr 54px 118px 24px;gap:5px;align-items:center;margin:6px 0}
+.cat .ord{display:flex;flex-direction:column;gap:2px}
+.cat .ord button,.cat .del{padding:0;width:22px;height:13px;font-size:9px;line-height:1}
+.cat .del{height:28px;font-size:13px}
+.catwrap{display:grid;grid-template-columns:24px 1fr;gap:4px;align-items:center}
+.icon{display:flex;gap:8px;align-items:center;margin:-2px 0 8px 29px;padding:6px 8px;border:1px dashed #333;border-radius:4px;color:var(--mut);font-size:11px}
+.icon .th{width:30px;height:30px;flex:none;border:1px solid #333;border-radius:3px;display:flex;align-items:center;justify-content:center;background:#060606;overflow:hidden}
+.icon .th img{max-width:26px;max-height:26px}
+.icon .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.icon button{padding:3px 7px;font-size:11px}
+.icon label{display:flex;gap:4px;align-items:center;white-space:nowrap}
+.halo-top{display:grid;grid-template-columns:30px 1fr 128px;gap:5px;align-items:center;margin:6px 0}
+.sum{margin-top:6px;color:var(--mut)}
+.sum.bad{color:#ff7a59}
+.chk{display:flex;gap:8px;align-items:center;margin:7px 0}
+.chk input{accent-color:var(--acc)}
+#stage{max-width:100%;max-height:calc(100vh - 140px);display:flex;align-items:center;justify-content:center}
+#stage svg{max-width:100%;max-height:calc(100vh - 140px);height:auto;width:auto;display:block}
+#legend{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;color:#cfcfc8}
+#legend i{display:inline-block;width:11px;height:11px;margin-right:6px;vertical-align:-1px}
+#info{color:var(--mut);font-size:11.5px}
+.hint{color:var(--mut);font-size:11px;margin:4px 0 0}
+.checker{background:repeating-conic-gradient(#1a1a1a 0 25%,#111 0 50%) 0 0/16px 16px}
+</style>
+</head>
+<body>
+<aside>
+  <h1>DESEN DOLDURUCU</h1>
+  <div class="sub">Bir SVG yükle, kategorileri ve yüzdelerini gir; şekil kare ızgaraya bölünüp sembollerle dolsun.</div>
+
+  <section>
+    <h2>01 · ŞEKİL</h2>
+    <div class="drop" id="drop"><b>SVG / PNG sürükle</b><br>ya da tıklayıp seç
+      <input type="file" id="file" accept=".svg,image/svg+xml,image/png,image/jpeg,image/webp" hidden>
+    </div>
+    <div class="btns"><button id="sampleFoot">Örnek: ayak izi</button><button id="sampleHeart">Örnek: kalp</button></div>
+    <label class="row"><span>Şekil algılama</span>
+      <select id="maskMode"><option value="alpha">Dolu (saydam olmayan) alan</option><option value="dark">Koyu alan (beyaz zeminli)</option></select><span></span></label>
+    <div class="chk"><input type="checkbox" id="invert"><label for="invert">Tersine çevir (boşluğu doldur)</label></div>
+    <div id="shapeName" class="hint">Şekil: ayak izi (örnek)</div>
+  </section>
+
+  <section>
+    <h2>02 · IZGARA</h2>
+    <label class="row"><span>Sütun sayısı</span><input type="range" id="cols" min="8" max="140" value="37"><span id="colsV">37</span></label>
+    <label class="row"><span>Kenar eşiği</span><input type="range" id="thr" min="5" max="95" value="50"><span id="thrV">%50</span></label>
+    <label class="row"><span>Hücre boşluğu</span><input type="range" id="gap" min="0" max="40" value="0"><span id="gapV">%0</span></label>
+    <div class="hint">Kenar eşiği: hücrenin en az bu kadarı şeklin içindeyse hücre sayılır.</div>
+  </section>
+
+  <section>
+    <h2>03 · KATEGORİLER</h2>
+    <div class="hint" style="margin-bottom:6px">Sıra = dağılım sırası (ilk kategori yönün başına gelir).</div>
+    <div id="cats"></div>
+    <div class="btns"><button id="addCat">+ Kategori ekle</button><button id="normalize">Yüzdeleri 100'e eşitle</button></div>
+    <div class="sum" id="sum"></div>
+  </section>
+
+  <section>
+    <h2>04 · DAĞILIM</h2>
+    <label class="row"><span>Yerleşim</span>
+      <select id="dist"><option value="dir">Yönlü geçiş</option><option value="radial">Merkezden dışa</option><option value="blob">Adacıklar</option><option value="random">Tamamen karışık</option></select><span></span></label>
+    <label class="row" id="angRow"><span>Yön açısı</span><input type="range" id="ang" min="0" max="359" value="67"><span id="angV">67°</span></label>
+    <label class="row"><span>Dağınıklık</span><input type="range" id="noise" min="0" max="100" value="9"><span id="noiseV">9</span></label>
+    <label class="row"><span>Tohum</span><input type="number" id="seed" value="7"><button id="dice" title="Rastgele tohum">🎲</button></label>
+  </section>
+
+  <section>
+    <h2>05 · BÜYÜK SİMGELER</h2>
+    <div class="chk"><input type="checkbox" id="mega" checked><label for="mega">Aynı kategorideki hücreleri birleştir</label></div>
+    <label class="row"><span>Miktar</span><input type="range" id="megaAmt" min="0" max="100" value="35"><span id="megaAmtV">%35</span></label>
+    <label class="row"><span>En büyük blok</span><select id="megaMax"><option value="2">2×2</option><option value="3">3×3</option><option value="4" selected>4×4</option><option value="5">5×5</option></select><span></span></label>
+    <div class="hint">Birleştirme toplam hücre sayısını değiştirmez; yüzdeler korunur.</div>
+  </section>
+
+  <section>
+    <h2>06 · ÇEVRE HALKASI</h2>
+    <div class="chk"><input type="checkbox" id="halo" checked><label for="halo">Şeklin etrafını simgelerle sar</label></div>
+    <div id="haloBox"></div>
+    <label class="row"><span>Kalınlık</span><input type="range" id="haloW" min="1" max="6" value="1"><span id="haloWV">1</span></label>
+    <label class="row"><span>Uzaklık</span><input type="range" id="haloD" min="0" max="6" value="0"><span id="haloDV">0</span></label>
+    <label class="row"><span>Düzen</span><select id="haloPat"><option value="dama">Dama (bir dolu bir boş)</option><option value="dolu">Kesintisiz</option><option value="seyrek">Rastgele seyrek</option><option value="solan">Dışa doğru seyrelen</option></select><span></span></label>
+    <label class="row"><span>Simge boyutu</span><input type="range" id="haloS" min="30" max="100" value="75"><span id="haloSV">%75</span></label>
+    <label class="row"><span>Saydamlık</span><input type="range" id="haloO" min="10" max="100" value="85"><span id="haloOV">%85</span></label>
+    <div class="chk"><input type="checkbox" id="haloLeg" checked><label for="haloLeg">Lejantta göster</label></div>
+    <div class="hint">Uzaklık: halka ile şekil arasında kaç hücre boşluk kalsın.</div>
+  </section>
+
+  <section>
+    <h2>07 · GÖRÜNÜM & DIŞA AKTAR</h2>
+    <label class="row"><span>Zemin rengi</span><input type="color" id="bg" value="#060606"><span></span></label>
+    <div class="chk"><input type="checkbox" id="transp"><label for="transp">Dışa aktarırken zemini saydam yap</label></div>
+    <div class="chk"><input type="checkbox" id="showGrid"><label for="showGrid">Önizlemede ızgarayı göster</label></div>
+    <div class="btns"><button class="pri" id="dlSvg">SVG indir</button><button id="dlPng">PNG indir (4×)</button><button id="dlJson">Ayarları kaydet</button><button id="ldJson">Ayar yükle</button>
+      <input type="file" id="jsonFile" accept=".json,application/json" hidden></div>
+    <div class="hint">SVG, Illustrator'da doğrudan açılır; her sembol ayrı, düzenlenebilir vektördür.</div>
+  </section>
+</aside>
+
+<main>
+  <div id="stage"></div>
+  <div id="legend"></div>
+  <div id="info"></div>
+</main>
+
+<script>
+/* ---------------- symbols ---------------- */
+const SYMBOLS={
+  arti:'Artı + nokta', cicek:'Dört yaprak', halka:'Kare halka', carpi:'Çarpı', kesikli:'Kesikli halka',
+  dolu:'Dolu kare', nokta:'Nokta', elmas:'Elmas', ucgen:'Üçgen', cizgi:'Çizgiler', hedef:'Hedef', ozel:'★ Kendi görselim'
+};
+
+/* ---------------- custom icons ---------------- */
+let iconSeq=0;
+const STYLE_PROPS=['fill','stroke','stroke-width','opacity','fill-opacity','stroke-opacity','fill-rule','clip-rule','stroke-linecap','stroke-linejoin','stroke-miterlimit','stroke-dasharray','display','visibility','font-family','font-size','font-weight'];
+function svgIconFromText(text,name){
+  const doc=new DOMParser().parseFromString(text,'image/svg+xml');
+  const svg=doc.documentElement;
+  if(!svg||svg.nodeName.toLowerCase()!=='svg'||doc.querySelector('parsererror'))throw new Error('Geçerli bir SVG değil');
+  let vb=(svg.getAttribute('viewBox')||'').trim().split(/[\s,]+/).map(Number);
+  if(vb.length!==4||vb.some(isNaN)){const w=parseFloat(svg.getAttribute('width'))||100,h=parseFloat(svg.getAttribute('height'))||100;vb=[0,0,w,h];}
+  // resolve CSS classes / <style> into plain attributes so icons don't clash with each other
+  const host=document.createElement('div');host.style.cssText='position:absolute;left:-99999px;top:0;width:50px;height:50px;overflow:hidden';
+  const live=document.importNode(svg,true);host.appendChild(live);document.body.appendChild(host);
+  live.querySelectorAll('*').forEach(el=>{
+    const tag=el.nodeName.toLowerCase();
+    if(tag==='stop'){const cs=getComputedStyle(el);el.setAttribute('stop-color',cs.getPropertyValue('stop-color'));el.setAttribute('stop-opacity',cs.getPropertyValue('stop-opacity'));}
+    else if(['path','rect','circle','ellipse','line','polyline','polygon','text','tspan','g','use','image'].includes(tag)){
+      const cs=getComputedStyle(el);STYLE_PROPS.forEach(p=>{const v=cs.getPropertyValue(p);if(v)el.setAttribute(p,v);});
+    }
+    el.removeAttribute('class');el.removeAttribute('style');
+  });
+  live.querySelectorAll('style,script,title,metadata,desc').forEach(e=>e.remove());
+  let inner=live.innerHTML;host.remove();
+  const p='i'+(++iconSeq)+'_';
+  inner=inner.replace(/\bid="([^"]+)"/g,`id="${p}$1"`).replace(/url\(\s*["']?#([^)"']+)["']?\s*\)/g,`url(#${p}$1)`).replace(/href="#([^"]+)"/g,`href="#${p}$1"`);
+  return {kind:'svg',vb,inner,name};
+}
+function rasterIcon(dataUrl,name){
+  return loadImage(dataUrl).then(im=>({kind:'img',data:dataUrl,w:im.naturalWidth||100,h:im.naturalHeight||100,name,img:im,tints:{}}));
+}
+function tinted(icon,color){
+  if(icon.tints[color])return icon.tints[color];
+  const c=document.createElement('canvas');c.width=icon.w;c.height=icon.h;const x=c.getContext('2d');
+  x.drawImage(icon.img,0,0);x.globalCompositeOperation='source-in';x.fillStyle=color;x.fillRect(0,0,c.width,c.height);
+  return icon.tints[color]=c.toDataURL('image/png');
+}
+function readFileAsDataUrl(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(file);});}
+async function iconFromFile(file){
+  if(/svg/.test(file.type)||/\.svg$/i.test(file.name))return svgIconFromText(await file.text(),file.name);
+  return rasterIcon(await readFileAsDataUrl(file),file.name);
+}
+// <symbol> definition for one item (category or halo)
+function iconDef(item,key){
+  const ic=item.icon;if(item.sym!=='ozel'||!ic)return '';
+  if(ic.kind==='svg'){
+    let inner=ic.inner;
+    if(item.tint)inner='<g fill="currentColor">'+inner.replace(/\b(fill|stroke|stop-color)="(?!none|transparent|rgba\(0, 0, 0, 0\))[^"]*"/g,'$1="currentColor"')+'</g>';
+    return `<symbol id="ic_${key}" viewBox="${ic.vb.join(' ')}" preserveAspectRatio="xMidYMid meet" overflow="visible">${inner}</symbol>`;
+  }
+  const href=item.tint?tinted(ic,item.color):ic.data;
+  return `<symbol id="ic_${key}" viewBox="0 0 ${ic.w} ${ic.h}" preserveAspectRatio="xMidYMid meet"><image width="${ic.w}" height="${ic.h}" xlink:href="${href}"/></symbol>`;
+}
+function drawItem(item,key,x,y,s,bg){
+  if(item.sym==='ozel'){
+    if(!item.icon)return '';
+    const u=s/16;return `<use xlink:href="#ic_${key}" x="${f(x+u)}" y="${f(y+u)}" width="${f(s-2*u)}" height="${f(s-2*u)}" color="${item.color}"/>`;
+  }
+  return glyph(item.sym,x,y,s,item.color,bg);
+}
+const f=n=>+n.toFixed(2);
+function glyph(type,x,y,s,col,bg){
+  const u=s/16,cx=x+s/2,cy=y+s/2;
+  switch(type){
+    case 'arti':{let o=`<rect x="${f(x+u)}" y="${f(y+u)}" width="${f(s-2*u)}" height="${f(s-2*u)}" fill="${col}" fill-opacity=".18"/>`;
+      o+=`<path d="M${f(cx-1.5*u)} ${f(y+2*u)}h${f(3*u)}v${f(4.5*u)}h${f(4.5*u)}v${f(3*u)}h${f(-4.5*u)}v${f(4.5*u)}h${f(-3*u)}v${f(-4.5*u)}h${f(-4.5*u)}v${f(-3*u)}h${f(4.5*u)}z" fill="${col}"/>`;
+      [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>o+=`<circle cx="${f(cx+a*4.6*u)}" cy="${f(cy+b*4.6*u)}" r="${f(1.5*u)}" fill="${col}"/>`);return o;}
+    case 'cicek':{let o='';[[0,-1],[1,0],[0,1],[-1,0]].forEach(([a,b])=>o+=`<circle cx="${f(cx+a*3.3*u)}" cy="${f(cy+b*3.3*u)}" r="${f(3.2*u)}" fill="${col}"/>`);
+      return o+`<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(1.6*u)}" fill="${bg}"/>`;}
+    case 'halka':return `<rect x="${f(x+3.1*u)}" y="${f(y+3.1*u)}" width="${f(s-6.2*u)}" height="${f(s-6.2*u)}" fill="none" stroke="${col}" stroke-width="${f(2.2*u)}"/><rect x="${f(cx-2*u)}" y="${f(cy-2*u)}" width="${f(4*u)}" height="${f(4*u)}" fill="${col}"/>`;
+    case 'carpi':return `<path d="M${f(x+3*u)} ${f(y+3*u)}L${f(x+s-3*u)} ${f(y+s-3*u)}M${f(x+s-3*u)} ${f(y+3*u)}L${f(x+3*u)} ${f(y+s-3*u)}" stroke="${col}" stroke-width="${f(3*u)}" stroke-linecap="square" fill="none"/>`;
+    case 'kesikli':return `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(5.5*u)}" fill="none" stroke="${col}" stroke-width="${f(2.2*u)}" stroke-dasharray="${f(2.2*u)} ${f(1.4*u)}"/><circle cx="${f(cx)}" cy="${f(cy)}" r="${f(2*u)}" fill="${col}"/>`;
+    case 'dolu':return `<rect x="${f(x+u)}" y="${f(y+u)}" width="${f(s-2*u)}" height="${f(s-2*u)}" fill="${col}"/>`;
+    case 'nokta':return `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(6*u)}" fill="${col}"/>`;
+    case 'elmas':return `<path d="M${f(cx)} ${f(y+1.5*u)}L${f(x+s-1.5*u)} ${f(cy)}L${f(cx)} ${f(y+s-1.5*u)}L${f(x+1.5*u)} ${f(cy)}z" fill="${col}"/>`;
+    case 'ucgen':return `<path d="M${f(cx)} ${f(y+2*u)}L${f(x+s-2*u)} ${f(y+s-3*u)}L${f(x+2*u)} ${f(y+s-3*u)}z" fill="${col}"/>`;
+    case 'cizgi':{let o='';for(let i=0;i<3;i++)o+=`<rect x="${f(x+2*u)}" y="${f(y+(3+i*4)*u)}" width="${f(s-4*u)}" height="${f(2.2*u)}" fill="${col}"/>`;return o;}
+    case 'hedef':return `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(6*u)}" fill="none" stroke="${col}" stroke-width="${f(1.6*u)}"/><circle cx="${f(cx)}" cy="${f(cy)}" r="${f(2.8*u)}" fill="none" stroke="${col}" stroke-width="${f(1.6*u)}"/>`;
+  }
+  return '';
+}
+
+/* ---------------- state ---------------- */
+const $=id=>document.getElementById(id);
+let cats=[
+  {name:'Diğer',pct:15,color:'#FF5A1F',sym:'carpi'},
+  {name:'Avrupa',pct:15,color:'#9B5CFF',sym:'halka'},
+  {name:'Çin',pct:25,color:'#FF3D8B',sym:'cicek'},
+  {name:'ABD',pct:45,color:'#B6FF3B',sym:'arti'},
+];
+let halo={name:'Halka',color:'#3D8BFF',sym:'kesikli',icon:null,tint:true};
+let source=null;     // {kind:'fn'|'img', ...}
+let mask=null;        // {w,h,data,bbox,noCrop}
+let lastSvg='', lastDims=null;
+
+/* ---------------- rng ---------------- */
+function rng(seed){let s=(Math.abs(Math.floor(seed))%2147483646)+1;return()=>(s=(s*16807)%2147483647)/2147483647;}
+
+/* ---------------- masks ---------------- */
+const ell=(x,y,cx,cy,rx,ry)=>((x-cx)/rx)**2+((y-cy)/ry)**2<=1;
+function inFoot(x,y){
+  return ell(x,y,19,33,14,12.5)||ell(x,y,20.5,47,11,12)||ell(x,y,18.5,62,10.5,12.5)||
+   ell(x,y,9.5,9.5,4.7,6.2)||ell(x,y,18.4,6,3,3.8)||ell(x,y,25,8.6,2.6,3.2)||ell(x,y,30.4,12.4,2.2,2.8)||ell(x,y,34.2,17.4,1.8,2.2)||
+   (y>38&&y<56&&x>13+((y-47)**2)/40&&x<30.5-((y-47)**2)/60);
+}
+function maskFromFn(){
+  const k=16,w=37*k,h=76*k,data=new Uint8Array(w*h);
+  for(let py=0;py<h;py++)for(let px=0;px<w;px++)data[py*w+px]=inFoot((px+.5)/k,(py+.5)/k)?1:0;
+  return {w,h,data,noCrop:true,defCols:37};
+}
+const HEART='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 92"><path d="M50 90C20 66 2 50 2 28 2 13 14 2 28 2c10 0 18 5 22 13C54 7 62 2 72 2c14 0 26 11 26 26 0 22-18 38-48 62z"/></svg>';
+
+function prepSvgText(txt){
+  const doc=new DOMParser().parseFromString(txt,'image/svg+xml');
+  const svg=doc.documentElement;
+  if(!svg||svg.nodeName.toLowerCase()!=='svg')throw new Error('Geçerli bir SVG değil');
+  let vb=svg.getAttribute('viewBox');
+  let w=parseFloat(svg.getAttribute('width')),h=parseFloat(svg.getAttribute('height'));
+  if(vb){const p=vb.trim().split(/[\s,]+/).map(Number);if(!w||/%/.test(svg.getAttribute('width')||''))w=p[2];if(!h||/%/.test(svg.getAttribute('height')||''))h=p[3];}
+  if(!w||!h){w=w||1000;h=h||1000;}
+  if(!vb)svg.setAttribute('viewBox',`0 0 ${w} ${h}`);
+  const L=1600,sc=L/Math.max(w,h);
+  svg.setAttribute('width',Math.round(w*sc));svg.setAttribute('height',Math.round(h*sc));
+  return new XMLSerializer().serializeToString(svg);
+}
+function loadImage(url){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error('Görsel okunamadı'));im.src=url;});}
+
+async function maskFromImage(im,mode,invert){
+  const L=1600;let w=im.naturalWidth||im.width,h=im.naturalHeight||im.height;
+  const sc=L/Math.max(w,h);w=Math.max(1,Math.round(w*sc));h=Math.max(1,Math.round(h*sc));
+  const c=document.createElement('canvas');c.width=w;c.height=h;
+  const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,w,h);
+  const d=x.getImageData(0,0,w,h).data,data=new Uint8Array(w*h);
+  for(let i=0,j=0;j<data.length;i+=4,j++){
+    const a=d[i+3],lum=.299*d[i]+.587*d[i+1]+.114*d[i+2];
+    let v=mode==='dark'?(a>127&&lum<128):(a>127);
+    if(invert)v=!v;data[j]=v?1:0;
+  }
+  return {w,h,data};
+}
+function bboxOf(m){
+  let x0=m.w,y0=m.h,x1=-1,y1=-1;
+  for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++)if(m.data[y*m.w+x]){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
+  if(x1<0)return null;return {x0,y0,x1:x1+1,y1:y1+1};
+}
+
+/* ---------------- grid ---------------- */
+function buildCells(m,cols,thr){
+  const b=m.noCrop?{x0:0,y0:0,x1:m.w,y1:m.h}:m.bbox;
+  const bw=b.x1-b.x0,bh=b.y1-b.y0,cs=bw/cols,rows=Math.max(1,Math.round(bh/cs));
+  const csy=bh/rows,cells=[];
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+    const px0=Math.floor(b.x0+c*cs),px1=Math.max(px0+1,Math.floor(b.x0+(c+1)*cs));
+    const py0=Math.floor(b.y0+r*csy),py1=Math.max(py0+1,Math.floor(b.y0+(r+1)*csy));
+    let n=0,t=0;
+    for(let y=py0;y<py1;y++){const row=y*m.w;for(let x=px0;x<px1;x++){t++;n+=m.data[row+x];}}
+    if(t&&n/t>=thr)cells.push({x:c,y:r});
+  }
+  return {cells,cols,rows};
+}
+
+/* ---------------- assignment ---------------- */
+function counts(N,list){
+  const tot=list.reduce((a,c)=>a+Math.max(0,+c.pct||0),0)||1;
+  const raw=list.map(c=>Math.max(0,+c.pct||0)/tot*N),fl=raw.map(Math.floor);
+  let left=N-fl.reduce((a,b)=>a+b,0);
+  raw.map((v,i)=>[v-fl[i],i]).sort((a,b)=>b[0]-a[0]).forEach(([,i])=>{if(left>0){fl[i]++;left--;}});
+  return fl;
+}
+function assign(g,opt){
+  const R=rng(opt.seed),{cells,cols,rows}=g;
+  const span=Math.hypot(cols,rows),nz=opt.noise/100*span;
+  const a=opt.ang*Math.PI/180,ca=Math.cos(a),sa=Math.sin(a);
+  const cx=cols/2,cy=rows/2;
+  let seeds=null;
+  if(opt.dist==='blob'){ // islands: each category grows from random seeds
+    seeds=[];const per=Math.max(2,Math.round(3+opt.noise/12));
+    cats.forEach((c,ci)=>{for(let k=0;k<per;k++){const p=cells[Math.floor(R()*cells.length)];if(p)seeds.push({x:p.x,y:p.y,ci});}});
+  }
+  cells.forEach(p=>{
+    const r=R();
+    if(opt.dist==='dir')p.k=p.x*ca+p.y*sa+r*nz;
+    else if(opt.dist==='radial')p.k=Math.hypot(p.x+.5-cx,(p.y+.5-cy))+r*nz;
+    else if(opt.dist==='random')p.k=r;
+    else{let best=1e9,bi=0;seeds.forEach(s=>{const d=Math.hypot(p.x-s.x,p.y-s.y)+R()*nz*0.3;if(d<best){best=d;bi=s.ci;}});p.k=bi*1e6+best;}
+  });
+  const sorted=cells.slice().sort((a,b)=>a.k-b.k),cn=counts(sorted.length,cats);
+  let i0=0;cn.forEach((n,ci)=>{for(let i=i0;i<i0+n;i++)sorted[i].c=ci;i0+=n;});
+  return cn;
+}
+function megas(g,opt){
+  const map=new Map();g.cells.forEach(p=>{p.used=false;map.set(p.x+','+p.y,p);});
+  const out=[];
+  if(opt.mega&&opt.megaAmt>0){
+    const R=rng(opt.seed*31+11),order=g.cells.slice();
+    for(let i=order.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[order[i],order[j]]=[order[j],order[i]];}
+    const prob=opt.megaAmt/100*0.55;
+    for(const p of order){
+      if(p.used)continue;
+      for(let s=opt.megaMax;s>=2;s--){
+        if(R()>prob/(s-1))continue;
+        let ok=true;const blk=[];
+        for(let dy=0;dy<s&&ok;dy++)for(let dx=0;dx<s&&ok;dx++){const q=map.get((p.x+dx)+','+(p.y+dy));if(!q||q.used||q.c!==p.c)ok=false;else blk.push(q);}
+        if(ok){blk.forEach(q=>q.used=true);out.push({x:p.x,y:p.y,s,c:p.c});break;}
+      }
+    }
+  }
+  g.cells.forEach(p=>{if(!p.used)out.push({x:p.x,y:p.y,s:1,c:p.c});});
+  return out;
+}
+
+/* ---------------- render ---------------- */
+const S=20;
+function opts(){return{cols:+$('cols').value,thr:+$('thr').value/100,gap:+$('gap').value/100,dist:$('dist').value,ang:+$('ang').value,
+  noise:+$('noise').value,seed:+$('seed').value||1,mega:$('mega').checked,megaAmt:+$('megaAmt').value,megaMax:+$('megaMax').value,
+  bg:$('bg').value,showGrid:$('showGrid').checked,
+  halo:$('halo').checked,haloW:+$('haloW').value,haloD:+$('haloD').value,haloPat:$('haloPat').value,haloS:+$('haloS').value/100,haloO:+$('haloO').value/100,haloLeg:$('haloLeg').checked};}
+
+// empty cells around the shape, by 4-neighbour step distance (same rule as the poster's water ring)
+function haloCells(g,opt){
+  if(!opt.halo)return [];
+  const R=opt.haloD+opt.haloW,W=g.cols+2*R,H=g.rows+2*R,dist=new Int16Array(W*H).fill(-1),q=[];
+  g.cells.forEach(p=>{const i=(p.y+R)*W+p.x+R;dist[i]=0;q.push(i);});
+  for(let h=0;h<q.length;h++){const i=q[h],x=i%W,y=(i-x)/W,d=dist[i];if(d>=R)continue;
+    [[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b])=>{const nx=x+a,ny=y+b;if(nx<0||ny<0||nx>=W||ny>=H)return;const j=ny*W+nx;if(dist[j]<0){dist[j]=d+1;q.push(j);}});}
+  const Rn=rng(opt.seed*7+3),out=[];
+  for(let i=0;i<dist.length;i++){const d=dist[i];if(d<=opt.haloD||d<1)continue;
+    const x=i%W-R,y=(i-i%W)/W-R,ring=d-opt.haloD;
+    let on=true;
+    if(opt.haloPat==='dama')on=((x+y)%2+2)%2===0;
+    else if(opt.haloPat==='seyrek')on=Rn()<0.42;
+    else if(opt.haloPat==='solan')on=Rn()<1/ring;
+    if(on)out.push({x,y,d:ring});}
+  return out;
+}
+
+function makeSvg(g,tiles,hc,opt,{transparent=false,grid=false}={}){
+  const P=opt.halo?opt.haloD+opt.haloW:0,W=(g.cols+2*P)*S,H=(g.rows+2*P)*S,O=P*S;
+  let o=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`;
+  const defs=cats.map((c,i)=>iconDef(c,'c'+i)).join('')+(opt.halo?iconDef(halo,'h'):'');
+  if(defs)o+=`<defs>${defs}</defs>`;
+  if(!transparent)o+=`<rect width="${W}" height="${H}" fill="${opt.bg}"/>`;
+  if(grid){o+=`<g stroke="#2c2c2c" stroke-width=".6">`;for(let x=0;x<=g.cols+2*P;x++)o+=`<line x1="${x*S}" y1="0" x2="${x*S}" y2="${H}"/>`;for(let y=0;y<=g.rows+2*P;y++)o+=`<line x1="0" y1="${y*S}" x2="${W}" y2="${y*S}"/>`;o+='</g>';}
+  const gid=n=>(n||'grup').replace(/[^\wçğıöşüÇĞİÖŞÜ-]/g,'_');
+  if(hc.length){
+    o+=`<g id="${gid(halo.name)}" opacity="${opt.haloO}">`;
+    const sz=S*opt.haloS,off=(S-sz)/2;
+    hc.forEach(t=>o+=drawItem(halo,'h',O+t.x*S+off,O+t.y*S+off,sz,opt.bg));
+    o+='</g>';
+  }
+  cats.forEach((c,ci)=>{
+    o+=`<g id="${gid(c.name)}">`;
+    tiles.filter(t=>t.c===ci).forEach(t=>{
+      const full=t.s*S,sz=full*(1-opt.gap),off=(full-sz)/2;
+      o+=drawItem(c,'c'+ci,O+t.x*S+off,O+t.y*S+off,sz,opt.bg);
+    });
+    o+='</g>';
+  });
+  return o+'</svg>';
+}
+
+let raf=0;
+function render(){cancelAnimationFrame(raf);raf=requestAnimationFrame(doRender);}
+function doRender(){
+  const opt=opts();
+  $('colsV').textContent=opt.cols;$('thrV').textContent='%'+Math.round(opt.thr*100);$('gapV').textContent='%'+Math.round(opt.gap*100);
+  $('angV').textContent=opt.ang+'°';$('noiseV').textContent=opt.noise;$('megaAmtV').textContent='%'+opt.megaAmt;
+  $('haloWV').textContent=opt.haloW;$('haloDV').textContent=opt.haloD;$('haloSV').textContent='%'+Math.round(opt.haloS*100);$('haloOV').textContent='%'+Math.round(opt.haloO*100);
+  $('angRow').style.display=opt.dist==='dir'?'':'none';
+  const tot=cats.reduce((a,c)=>a+(+c.pct||0),0);
+  $('sum').textContent=`Toplam: %${+tot.toFixed(2)}`+(Math.abs(tot-100)>0.01?' — 100 değil, oranlar orantılı dağıtılacak':' ✓');
+  $('sum').className='sum'+(Math.abs(tot-100)>0.01?' bad':'');
+  if(!mask){$('stage').innerHTML='';return;}
+  const g=buildCells(mask,opt.cols,opt.thr);
+  if(!g.cells.length){$('stage').innerHTML='<div class="hint">Şekilde hücre bulunamadı. Eşiği düşür ya da "Şekil algılama"yı değiştir.</div>';$('legend').innerHTML='';$('info').textContent='';return;}
+  const cn=assign(g,opt),tiles=megas(g,opt),hc=haloCells(g,opt);
+  lastSvg=makeSvg(g,tiles,hc,opt);lastDims={g,tiles,hc,opt};
+  $('stage').innerHTML=opt.showGrid?makeSvg(g,tiles,hc,opt,{grid:true}):lastSvg;
+  const N=g.cells.length;
+  let leg=cats.map((c,i)=>`<span><i style="background:${c.color}"></i>${esc(c.name)} · ${cn[i]} hücre · %${(cn[i]/N*100).toFixed(1)}</span>`).join('');
+  if(hc.length&&opt.haloLeg)leg+=`<span><i style="background:${halo.color};opacity:${opt.haloO}"></i>${esc(halo.name)} · ${hc.length} simge</span>`;
+  $('legend').innerHTML=leg;
+  const big=tiles.filter(t=>t.s>1).length;
+  $('info').textContent=`${g.cols}×${g.rows} ızgara · şeklin içinde ${N} hücre · ${tiles.length} simge (${big} büyük blok)`+(hc.length?` · çevrede ${hc.length} simge`:'');
+}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------------- category UI ---------------- */
+const iconPick=document.createElement('input');iconPick.type='file';iconPick.accept='.svg,image/svg+xml,image/png,image/jpeg,image/webp';iconPick.hidden=true;document.body.appendChild(iconPick);
+let iconTarget=null;
+function pickIcon(item){iconTarget=item;iconPick.value='';iconPick.click();}
+iconPick.onchange=async()=>{const file=iconPick.files[0];if(!file||!iconTarget)return;
+  try{iconTarget.icon=await iconFromFile(file);iconTarget.sym='ozel';drawCats();drawHalo();render();}catch(e){alert('Görsel okunamadı: '+e.message);}};
+function iconThumb(ic){
+  if(!ic)return '?';
+  if(ic.kind==='img')return `<img src="${ic.data}">`;
+  return `<svg viewBox="${ic.vb.join(' ')}" width="26" height="26">${ic.inner}</svg>`;
+}
+// extra line under a row when "Kendi görselim" is chosen
+function iconLine(item){
+  const d=document.createElement('div');d.className='icon';
+  d.innerHTML=item.icon
+    ?`<span class="th">${iconThumb(item.icon)}</span><span class="nm" title="${esc(item.icon.name)}">${esc(item.icon.name)}</span>
+       <label title="Görseli satırdaki renge boyar"><input type="checkbox" ${item.tint?'checked':''}> Renge boya</label><button>Değiştir</button>`
+    :`<span class="nm">Henüz görsel seçilmedi</span><button class="pri">Görsel seç</button>`;
+  d.querySelector('button').onclick=()=>pickIcon(item);
+  const cb=d.querySelector('input');if(cb)cb.onchange=()=>{item.tint=cb.checked;render();};
+  return d;
+}
+function symSelect(item){
+  return `<select data-k="sym">${Object.entries(SYMBOLS).map(([k,v])=>`<option value="${k}"${k===item.sym?' selected':''}>${v}</option>`).join('')}</select>`;
+}
+function bindSym(el,item,redraw){
+  el.addEventListener('change',()=>{item.sym=el.value;redraw();if(item.sym==='ozel'&&!item.icon)pickIcon(item);render();});
+}
+function drawCats(){
+  const box=$('cats');box.innerHTML='';
+  cats.forEach((c,i)=>{
+    const d=document.createElement('div');d.className='cat';
+    d.innerHTML=`<div class="ord"><button data-a="up" title="Yukarı">▲</button><button data-a="dn" title="Aşağı">▼</button></div>
+      <div class="catwrap"><input type="color" value="${c.color}" data-k="color"><input type="text" value="${esc(c.name)}" data-k="name"></div>
+      <input type="number" min="0" step="0.1" value="${c.pct}" data-k="pct" title="Yüzde">
+      ${symSelect(c)}
+      <button class="del" title="Sil">×</button>`;
+    d.querySelectorAll('input[data-k]').forEach(el=>el.addEventListener('input',()=>{c[el.dataset.k]=el.dataset.k==='pct'?parseFloat(el.value)||0:el.value;render();}));
+    bindSym(d.querySelector('select'),c,drawCats);
+    d.querySelector('.del').onclick=()=>{if(cats.length>1){cats.splice(i,1);drawCats();render();}};
+    d.querySelector('[data-a=up]').onclick=()=>{if(i>0){[cats[i-1],cats[i]]=[cats[i],cats[i-1]];drawCats();render();}};
+    d.querySelector('[data-a=dn]').onclick=()=>{if(i<cats.length-1){[cats[i+1],cats[i]]=[cats[i],cats[i+1]];drawCats();render();}};
+    box.appendChild(d);
+    if(c.sym==='ozel')box.appendChild(iconLine(c));
+  });
+}
+function drawHalo(){
+  const box=$('haloBox');box.innerHTML='';
+  const d=document.createElement('div');d.className='halo-top';
+  d.innerHTML=`<input type="color" value="${halo.color}" data-k="color"><input type="text" value="${esc(halo.name)}" data-k="name" title="Lejantta görünen ad">${symSelect(halo)}`;
+  d.querySelectorAll('input[data-k]').forEach(el=>el.addEventListener('input',()=>{halo[el.dataset.k]=el.value;render();}));
+  bindSym(d.querySelector('select'),halo,drawHalo);
+  box.appendChild(d);
+  if(halo.sym==='ozel'){const l=iconLine(halo);l.style.marginLeft='0';box.appendChild(l);}
+}
+const PALETTE=['#3D8BFF','#FFE14D','#2EE6C5','#FF9F1C','#E2E2DA','#B6FF3B','#FF3D8B','#9B5CFF','#FF5A1F'];
+const SYMKEYS=Object.keys(SYMBOLS).filter(k=>k!=='ozel');
+$('addCat').onclick=()=>{const i=cats.length;cats.push({name:'Yeni '+(i+1),pct:10,color:PALETTE[i%PALETTE.length],sym:SYMKEYS[(i+4)%SYMKEYS.length]});drawCats();render();};
+$('normalize').onclick=()=>{
+  const tot=cats.reduce((a,c)=>a+(+c.pct||0),0)||1;
+  cats.forEach(c=>c.pct=Math.round((+c.pct||0)/tot*1000)/10);
+  const diff=Math.round((100-cats.reduce((a,c)=>a+c.pct,0))*10)/10;cats[cats.length-1].pct=Math.round((cats[cats.length-1].pct+diff)*10)/10;
+  drawCats();render();
+};
+
+/* ---------------- shape loading ---------------- */
+async function useImageUrl(url,name){
+  const im=await loadImage(url);
+  source={kind:'img',im,name};await rebuildMask();
+}
+async function rebuildMask(){
+  if(!source)return;
+  if(source.kind==='fn'){mask=maskFromFn();}
+  else{
+    const m=await maskFromImage(source.im,$('maskMode').value,$('invert').checked);
+    m.bbox=bboxOf(m);
+    if(!m.bbox){mask=null;$('stage').innerHTML='<div class="hint">Görselde şekil algılanamadı. "Şekil algılama" seçeneğini değiştir.</div>';return;}
+    mask=m;
+  }
+  $('shapeName').textContent='Şekil: '+source.name;
+  render();
+}
+async function handleFile(file){
+  if(!file)return;
+  try{
+    let url;
+    if(/svg/.test(file.type)||/\.svg$/i.test(file.name)){
+      const txt=prepSvgText(await file.text());url=URL.createObjectURL(new Blob([txt],{type:'image/svg+xml'}));
+    }else url=URL.createObjectURL(file);
+    await useImageUrl(url,file.name);
+  }catch(e){alert('Dosya okunamadı: '+e.message);}
+}
+$('drop').onclick=()=>$('file').click();
+$('file').onchange=e=>handleFile(e.target.files[0]);
+['dragenter','dragover'].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();$('drop').classList.add('on');}));
+['dragleave','drop'].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();$('drop').classList.remove('on');}));
+document.addEventListener('drop',e=>handleFile(e.dataTransfer.files[0]));
+$('sampleFoot').onclick=()=>{source={kind:'fn',name:'ayak izi (örnek)'};$('cols').value=37;rebuildMask();};
+$('sampleHeart').onclick=()=>useImageUrl(URL.createObjectURL(new Blob([prepSvgText(HEART)],{type:'image/svg+xml'})),'kalp (örnek)');
+$('maskMode').onchange=$('invert').onchange=rebuildMask;
+['cols','thr','gap','dist','ang','noise','seed','mega','megaAmt','megaMax','bg','showGrid'].forEach(id=>$(id).addEventListener('input',render));
+$('dice').onclick=e=>{e.preventDefault();$('seed').value=1+Math.floor(Math.random()*99999);render();};
+
+/* ---------------- export ---------------- */
+function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);}
+function exportSvg(){if(!lastDims)return '';const{g,tiles,hc,opt}=lastDims;return makeSvg(g,tiles,hc,opt,{transparent:$('transp').checked});}
+$('dlSvg').onclick=()=>{const s=exportSvg();if(s)download(new Blob([s],{type:'image/svg+xml'}),'desen.svg');};
+$('dlPng').onclick=async()=>{
+  const s=exportSvg();if(!s)return;
+  const m=s.match(/width="([\d.]+)" height="([\d.]+)"/),W=+m[1],H=+m[2];
+  let sc=4;if(Math.max(W,H)*sc>12000)sc=12000/Math.max(W,H);
+  const im=await loadImage(URL.createObjectURL(new Blob([s],{type:'image/svg+xml'})));
+  const c=document.createElement('canvas');c.width=Math.round(W*sc);c.height=Math.round(H*sc);
+  c.getContext('2d').drawImage(im,0,0,c.width,c.height);c.toBlob(b=>download(b,'desen.png'),'image/png');
+};
+const CTRL=['cols','thr','gap','dist','ang','noise','seed','megaAmt','megaMax','bg','maskMode','haloW','haloD','haloPat','haloS','haloO'];
+const CHK=['mega','invert','halo','haloLeg','transp','showGrid'];
+const packItem=it=>{const o={...it};if(o.icon){o.icon={...o.icon};delete o.icon.img;delete o.icon.tints;}return o;};
+async function unpackItem(it){if(it.icon&&it.icon.kind==='img')it.icon=await rasterIcon(it.icon.data,it.icon.name);return it;}
+$('dlJson').onclick=()=>{const o={cats:cats.map(packItem),halo:packItem(halo),ctrl:{},chk:{}};
+  CTRL.forEach(id=>o.ctrl[id]=$(id).value);CHK.forEach(id=>o.chk[id]=$(id).checked);
+  download(new Blob([JSON.stringify(o)],{type:'application/json'}),'desen-ayarlari.json');};
+$('ldJson').onclick=()=>$('jsonFile').click();
+$('jsonFile').onchange=async e=>{try{const o=JSON.parse(await e.target.files[0].text());
+  if(o.cats)cats=await Promise.all(o.cats.map(unpackItem));if(o.halo)halo=await unpackItem(o.halo);
+  if(o.ctrl)CTRL.forEach(id=>{if(o.ctrl[id]!=null)$(id).value=o.ctrl[id];});
+  if(o.chk)CHK.forEach(id=>{if(o.chk[id]!=null)$(id).checked=o.chk[id];});
+  if(o.ctrl&&o.ctrl.mega!==undefined)$('mega').checked=!!o.ctrl.mega;
+  drawCats();drawHalo();rebuildMask();}catch(err){alert('Ayar dosyası okunamadı');}};
+['halo','haloW','haloD','haloPat','haloS','haloO','haloLeg'].forEach(id=>$(id).addEventListener('input',render));
+
+/* ---------------- init ---------------- */
+drawCats();drawHalo();
+source={kind:'fn',name:'ayak izi (örnek)'};rebuildMask();
+</script>
+
+</body>
+</html>
