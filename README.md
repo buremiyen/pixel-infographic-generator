@@ -1,29 +1,37 @@
-# Desen Doldurucu
+# Pixel Infographic Generator
 
-Bir SVG ya da PNG şekli yükle, kategorileri ve yüzdelerini gir; şekil kare ızgaraya bölünür ve her hücre kategorisinin sembolüyle dolar. Yüzdeye dayalı "piksel" infografikler (örneğin ayak izi biçiminde bir dağılım) hazırlamak için yapıldı.
+Turn any SVG or PNG shape into a **pixel infographic**: the shape is split into a square grid and every cell is filled with a category symbol, in exactly the percentages you set. Think unit chart / pictogram chart / isotype, but inside any silhouette you like (a footprint, a heart, a country map, a logo).
 
-**Canlı sürüm:** https://buremiyen.github.io/desen-doldurucu/
+**Live demo:** https://buremiyen.github.io/pixel-infographic-generator/
 
-![Desen Doldurucu ekran görüntüsü](ekran.png)
+![Pixel Infographic Generator screenshot](ekran.png)
 
-## Özellikler
+> The interface is currently in Turkish (the tool was built as "Desen Doldurucu" for a graphic design course). The controls are listed in English below.
 
-- **Şekil:** SVG/PNG sürükle-bırak; saydamlığa ya da koyu alana göre algılama, tersine çevirme. Hazır örnekler: ayak izi, kalp.
-- **Izgara:** Sütun sayısı, kenar eşiği ve hücre boşluğu ayarı.
-- **Kategoriler:** Ad, yüzde, renk ve sembol. 11 hazır sembol ya da kendi SVG/PNG görselin (istersen kategori rengine boyanır). Yüzdeler tam hücre sayısına yuvarlanır, tek tıkla 100'e eşitlenir.
-- **Dağılım:** Yönlü geçiş (açı ayarlı), merkezden dışa, kümeler ya da rastgele; dağınıklık ve tohum (seed) ayarı.
-- **Büyük bloklar:** Aynı kategorideki komşu hücreleri 2×2 ile 5×5 arası büyük sembollerde birleştirir.
-- **Çevre halkası:** Şeklin dışına 1–6 halka; dama, dolu, seyrek ya da solan desen.
-- **Dışa aktarma:** Katmanlı SVG (Illustrator'da kategori başına grup), 4× PNG, ayarları JSON olarak kaydet ve geri yükle.
+## Features
 
-## Kullanım
+- **Any shape:** drag and drop an SVG or PNG. Detect the shape by transparency or by dark areas, or invert it. Built-in samples: footprint and heart.
+- **Grid control:** number of columns, edge threshold and cell gap.
+- **Categories:** name, percentage, colour and symbol for each. 11 built-in symbols, or upload your own SVG/PNG icon (optionally tinted to the category colour). Percentages are rounded to whole cells, and one click normalises them to 100%.
+- **Distribution:** directional gradient with an angle, radial (centre outwards), clusters or random, with noise and a seed for repeatable results.
+- **Big tiles:** merges neighbouring cells of the same category into 2×2 up to 5×5 symbols for visual rhythm.
+- **Halo ring:** 1 to 6 rings of symbols around the shape, in checker, solid, sparse or fading patterns.
+- **Export:** layered SVG (one group per category, ready for Adobe Illustrator / Figma / Inkscape), 4× PNG, and save/load settings as JSON.
 
-Kurulum gerekmez. `index.html` dosyasını tarayıcıda aç ya da canlı sürümü kullan. Her şey tarayıcında çalışır; görseller hiçbir yere yüklenmez.
+## Usage
 
-## Lisans
+No install, no build, no server. Open `index.html` in a browser or use the live demo. Everything runs locally in your browser; your images are never uploaded anywhere.
+
+## Use cases
+
+Data-driven posters, sustainability and climate infographics, percentage breakdowns, editorial graphics, pictogram charts, generative pixel-art patterns.
+
+## License
 
 [MIT](LICENSE)
 
 ---
 
-*English:* Desen Doldurucu turns any SVG/PNG shape into a square grid filled with category symbols in the percentages you set. Single HTML file, no install, runs fully in the browser. MIT licensed.
+## Türkçe
+
+**Desen Doldurucu:** Bir SVG ya da PNG şekli yükle, kategorileri ve yüzdelerini gir; şekil kare ızgaraya bölünür ve her hücre kategorisinin sembolüyle dolar. Kendi ikonlarını ekleyebilir, şeklin etrafına halka çizebilir, sonucu katmanlı SVG, PNG ya da JSON olarak indirebilirsin. Kurulum gerekmez, `index.html` dosyasını tarayıcıda açman yeterli.
